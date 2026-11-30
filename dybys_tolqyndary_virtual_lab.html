@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Виртуалды зертхана — Дыбыс толқындары</title>
+<style>
+  :root { color-scheme: light; --blue:#1769aa; --ink:#183044; --muted:#607586; --line:#d9e4ec; --bg:#f3f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Arial,Helvetica,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1100px; margin:24px auto; padding:0 16px 30px; }
+  header { background:linear-gradient(120deg,#145b91,#2689bd); color:white; padding:24px; border-radius:18px; }
+  h1 { margin:0 0 8px; font-size:clamp(22px,4vw,32px); }
+  header p { margin:0; opacity:.94; line-height:1.5; }
+  .layout { display:grid; grid-template-columns: minmax(260px,340px) 1fr; gap:16px; margin-top:16px; }
+  .panel { background:white; border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 5px 18px #1830440a; }
+  h2 { font-size:19px; margin:0 0 16px; }
+  .control { margin:18px 0 22px; }
+  .control label { display:flex; justify-content:space-between; gap:10px; font-weight:700; margin-bottom:9px; }
+  output { color:var(--blue); font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--blue); cursor:pointer; }
+  .hint { color:var(--muted); font-size:13px; line-height:1.45; margin-top:6px; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  button { border:0; border-radius:9px; padding:10px 14px; background:var(--blue); color:white; font-weight:700; cursor:pointer; }
+  button.secondary { background:#e8f1f7; color:#174c70; }
+  button:focus-visible, input:focus-visible { outline:3px solid #f4b942; outline-offset:2px; }
+  .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .metric { background:#f2f7fb; border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .metric small { display:block; color:var(--muted); margin-bottom:5px; }
+  .metric strong { font-size:20px; color:#145b91; font-variant-numeric:tabular-nums; }
+  canvas { display:block; width:100%; height:280px; border:1px solid var(--line); border-radius:12px; background:#fbfdff; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:13px; margin-top:9px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; background:#1976b9; }
+  .dot.orange { background:#e28b2d; }
+  .note { margin-top:14px; padding:13px; border-left:4px solid #2689bd; background:#f0f7fc; border-radius:8px; line-height:1.5; }
+  .table-wrap { overflow-x:auto; margin-top:16px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:9px; text-align:center; }
+  th { background:#edf4f9; }
+  .foot { color:var(--muted); font-size:12px; margin-top:14px; line-height:1.5; }
+  @media(max-width:780px) { .layout { grid-template-columns:1fr; } .metrics { grid-template-columns:1fr; } canvas { height:240px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Виртуалды зертхана: Дыбыс толқындарының параметрлерін зерттеу</h1>
+    <p>Жиілікті және амплитуданы өзгертіңіз, толқын пішінін бақылаңыз және толқын ұзындығын есептеңіз.</p>
+  </header>
+
+  <div class="layout">
+    <section class="panel">
+      <h2>Басқару панелі</h2>
+      <div class="control">
+        <label for="freq">Жиілік (f) <output id="freqOut">500 Гц</output></label>
+        <input id="freq" type="range" min="100" max="2000" step="50" value="500">
+        <div class="hint">Жиілік артқанда бір секундтағы тербелістер саны көбейеді.</div>
+      </div>
+      <div class="control">
+        <label for="amp">Амплитуда (A) <output id="ampOut">1,0</output></label>
+        <input id="amp" type="range" min="0.2" max="2" step="0.1" value="1">
+        <div class="hint">Амплитуда артқанда толқын биіктігі және дыбыс қарқындылығы артады.</div>
+      </div>
+      <div class="control">
+        <label for="speed">Дыбыс жылдамдығы (v) <output id="speedOut">340 м/с</output></label>
+        <input id="speed" type="range" min="300" max="1500" step="10" value="340">
+        <div class="hint">Ауа үшін қалыпты жағдайда шамамен 340 м/с. Басқа мәндер өзге орта моделін көрсетуі мүмкін.</div>
+      </div>
+      <div class="btns">
+        <button id="pauseBtn" type="button">Анимацияны тоқтату</button>
+        <button id="resetBtn" class="secondary" type="button">Бастапқы күйге қайтару</button>
+      </div>
+      <div class="note"><b>Зерттеу тапсырмасы:</b> жиілікті өзгертіп, толқын ұзындығының қалай өзгеретінін бақылаңыз. Содан кейін жиілікті тұрақты қалдырып, амплитуданы өзгертіңіз.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Толқынның графикалық көрінісі</h2>
+      <div class="metrics">
+        <div class="metric"><small>Толқын ұзындығы (λ)</small><strong id="lambdaVal">0,68 м</strong></div>
+        <div class="metric"><small>Период (T)</small><strong id="periodVal">2,00 мс</strong></div>
+        <div class="metric"><small>Толқын жылдамдығы (v)</small><strong id="velocityVal">340 м/с</strong></div>
+      </div>
+      <canvas id="wave" width="900" height="320" aria-label="Дыбыс толқынының графигі"></canvas>
+      <div class="legend">
+        <span><i class="dot"></i>Толқын пішіні</span>
+        <span><i class="dot orange"></i>Тепе-теңдік сызығы</span>
+      </div>
+      <p class="hint">График – дыбыс толқынының шартты көрінісі. Көлденең бағыт кеңістіктік координатаны, тік бағыт бөлшектердің шартты ығысуын көрсетеді.</p>
+    </section>
+  </div>
+
+  <section class="panel table-wrap">
+    <h2>Өлшеу нәтижелері</h2>
+    <table>
+      <thead><tr><th>№</th><th>Жиілік, Гц</th><th>Амплитуда</th><th>Толқын ұзындығы, м</th><th>Период, мс</th></tr></thead>
+      <tbody id="results">
+        <tr><td>1</td><td>500</td><td>1,0</td><td>0,68</td><td>2,00</td></tr>
+      </tbody>
+    </table>
+    <div class="btns">
+      <button id="recordBtn" type="button">Нәтижені кестеге қосу</button>
+      <button id="clearBtn" class="secondary" type="button">Кестені тазалау</button>
+    </div>
+    <p class="foot">Формулалар: λ = v / f; T = 1 / f. Дыбыс қарқындылығы амплитуданың квадратына пропорционал (бірдей ортада және жиілікте). Бұл модель дыбыстың нақты ауадағы қысым тербелістерін емес, толқындық тәуелділіктерді көрнекі түрде көрсетеді.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const freq = $('freq'), amp = $('amp'), speed = $('speed');
+  const canvas = $('wave'), ctx = canvas.getContext('2d');
+  let running = true, phase = 0, lastTime = 0, rows = 1;
+
+  const fmt = (n, d=2) => n.toFixed(d).replace('.', ',');
+  function update() {
+    const f = Number(freq.value), a = Number(amp.value), v = Number(speed.value);
+    const lambda = v / f, period = 1 / f;
+    $('freqOut').textContent = `${f} Гц`;
+    $('ampOut').textContent = fmt(a,1);
+    $('speedOut').textContent = `${v} м/с`;
+    $('lambdaVal').textContent = `${fmt(lambda)} м`;
+    $('periodVal').textContent = `${fmt(period*1000)} мс`;
+    $('velocityVal').textContent = `${v} м/с`;
+  }
+
+  function draw(time=0) {
+    const w = canvas.width, h = canvas.height;
+    const f = Number(freq.value), a = Number(amp.value);
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#fbfdff'; ctx.fillRect(0,0,w,h);
+    // Grid
+    ctx.strokeStyle = '#e7eef4'; ctx.lineWidth = 1;
+    for(let x=0; x<=w; x+=75) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+    for(let y=20; y<h; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+    const mid = h/2, scale = 58*a;
+    ctx.setLineDash([7,6]); ctx.strokeStyle = '#e28b2d'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(w,mid); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#1976b9'; ctx.lineWidth = 3; ctx.beginPath();
+    const cycles = 1 + (f-100)/1900*5;
+    for(let x=0; x<=w; x++) {
+      const y = mid - Math.sin((x/w)*Math.PI*2*cycles - phase)*scale;
+      if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#607586'; ctx.font = '16px Arial';
+    ctx.fillText('Ығысу', 14, 23);
+    ctx.fillText('Кеңістік координатасы →', w-235, h-14);
+    if(running) phase += 0.0012 * (f/500) * (time ? 1 : 0);
+    requestAnimationFrame(draw);
+  }
+
+  [freq,amp,speed].forEach(el => el.addEventListener('input', update));
+  $('pauseBtn').addEventListener('click', () => {
+    running = !running;
+    $('pauseBtn').textContent = running ? 'Анимацияны тоқтату' : 'Анимацияны жалғастыру';
+  });
+  $('resetBtn').addEventListener('click', () => {
+    freq.value=500; amp.value=1; speed.value=340; running=true;
+    $('pauseBtn').textContent='Анимацияны тоқтату'; update();
+  });
+  $('recordBtn').addEventListener('click', () => {
+    const f=Number(freq.value), a=Number(amp.value), v=Number(speed.value);
+    const tr=document.createElement('tr');
+    [rows++, f, fmt(a,1), fmt(v/f), fmt(1000/f)].forEach(value => {
+      const td=document.createElement('td'); td.textContent=value; tr.appendChild(td);
+    });
+    $('results').appendChild(tr);
+  });
+  $('clearBtn').addEventListener('click', () => { $('results').innerHTML=''; rows=1; });
+  update();
+  function animate(t) {
+    if(running) phase += (t-lastTime)*0.0007*(Number(freq.value)/500);
+    lastTime=t;
+    drawFrame();
+    requestAnimationFrame(animate);
+  }
+  function drawFrame() {
+    const w=canvas.width,h=canvas.height,a=Number(amp.value),f=Number(freq.value);
+    ctx.clearRect(0,0,w,h); ctx.fillStyle='#fbfdff';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='#e7eef4';ctx.lineWidth=1;
+    for(let x=0;x<=w;x+=75){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+    for(let y=20;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    const mid=h/2, scale=58*a, cycles=1+(f-100)/1900*5;
+    ctx.setLineDash([7,6]);ctx.strokeStyle='#e28b2d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,mid);ctx.lineTo(w,mid);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='#1976b9';ctx.lineWidth=3;ctx.beginPath();
+    for(let x=0;x<=w;x++){const y=mid-Math.sin(x/w*Math.PI*2*cycles-phase)*scale;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.stroke();ctx.fillStyle='#607586';ctx.font='16px Arial';ctx.fillText('Ығысу',14,23);ctx.fillText('Кеңістік координатасы →',w-235,h-14);
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
